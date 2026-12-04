@@ -7,6 +7,37 @@ import (
 	"testing"
 )
 
+func TestModelFormats(t *testing.T) {
+	for _, tt := range []struct {
+		model       string
+		defaultMIME string
+		wav         bool
+		mp3         bool
+	}{
+		{model: "gpro38", defaultMIME: "audio/wav", wav: true},
+		{model: "orpheus", defaultMIME: "audio/mp3", mp3: true},
+		{model: "xai", defaultMIME: "audio/mp3", wav: true, mp3: true},
+	} {
+		t.Run(tt.model, func(t *testing.T) {
+			if got := GetAudioFormat(tt.model); got != tt.defaultMIME {
+				t.Errorf("default format = %q, want %q", got, tt.defaultMIME)
+			}
+			for format, supported := range map[string]bool{"": true, "wav": tt.wav, "mp3": tt.mp3} {
+				err := ValidateModelParams(&TTSOptions{ModelID: tt.model, AudioFormat: format})
+				if (err == nil) != supported {
+					t.Errorf("format %q returned %v, want supported = %t", format, err, supported)
+				}
+			}
+		})
+	}
+
+	for _, model := range []string{"gpro", "gpro31", "grok"} {
+		if err := ValidateModelParams(&TTSOptions{ModelID: model}); err == nil {
+			t.Errorf("accepted retired or unsupported model %q", model)
+		}
+	}
+}
+
 func TestGetAPIURLAndDashboardURL(t *testing.T) {
 	t.Setenv("SEXYVOICE_API_URL", "https://example.com/api/v1/speech")
 	t.Setenv("SEXYVOICE_DASHBOARD_URL", "https://example.com")
@@ -33,7 +64,7 @@ func TestTTS_DownloadsAudioFromReturnedURL(t *testing.T) {
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 				t.Fatalf("decode failed: %v", err)
 			}
-			if body.Model != ModelIDGPro || body.Voice != "poe" || body.Input != "hello" {
+			if body.Model != ModelIDGPro38 || body.Voice != "achernar" || body.Input != "hello" {
 				t.Fatalf("unexpected request body: %+v", body)
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -54,7 +85,7 @@ func TestTTS_DownloadsAudioFromReturnedURL(t *testing.T) {
 		APIURL:  server.URL + "/api/v1/speech",
 		Version: "test",
 	})
-	got, err := client.TTS("hello", &TTSOptions{Speaker: "poe", ModelID: ModelIDGPro})
+	got, err := client.TTS("hello", &TTSOptions{Speaker: "achernar", ModelID: ModelIDGPro38})
 	if err != nil {
 		t.Fatalf("TTS failed: %v", err)
 	}
@@ -92,7 +123,7 @@ func TestListVoices_UsesVoicesEndpoint(t *testing.T) {
 			t.Fatalf("unexpected auth header: %s", r.Header.Get("Authorization"))
 		}
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"data":[{"id":"voice-1","name":"poe","language":"multiple","model":"gpro","formats":["wav"],"supports_style":true}]}`))
+		_, _ = w.Write([]byte(`{"data":[{"id":"voice-1","name":"achernar","language":"multiple","model":"gpro38","formats":["wav"],"supports_style":true}]}`))
 	}))
 	defer server.Close()
 
@@ -105,7 +136,7 @@ func TestListVoices_UsesVoicesEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListVoices failed: %v", err)
 	}
-	if len(voices) != 1 || voices[0].Name != "poe" || !voices[0].SupportsStyle {
+	if len(voices) != 1 || voices[0].Name != "achernar" || voices[0].Model != "gpro38" || !voices[0].SupportsStyle {
 		t.Fatalf("unexpected voices payload: %+v", voices)
 	}
 }
@@ -122,7 +153,7 @@ func TestTTS_Unauthorized(t *testing.T) {
 		APIURL:  server.URL,
 		Version: "test",
 	})
-	_, err := client.TTS("hello", &TTSOptions{Speaker: "poe", ModelID: ModelIDGPro})
+	_, err := client.TTS("hello", &TTSOptions{Speaker: "achernar", ModelID: ModelIDGPro38})
 	if err == nil || err.Error() != "authentication failed: invalid API key" {
 		t.Fatalf("unexpected error: %v", err)
 	}

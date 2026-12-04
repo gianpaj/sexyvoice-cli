@@ -10,12 +10,12 @@ import (
 )
 
 func TestResolveModelIDForVoice_UsesExplicitModel(t *testing.T) {
-	got, err := resolveModelIDForVoice("poe", "gpro", "")
+	got, err := resolveModelIDForVoice("achernar", "gpro38", "")
 	if err != nil {
 		t.Fatalf("resolveModelIDForVoice returned error: %v", err)
 	}
-	if got != "gpro" {
-		t.Fatalf("expected gpro, got %s", got)
+	if got != "gpro38" {
+		t.Fatalf("expected gpro38, got %s", got)
 	}
 }
 
@@ -66,9 +66,9 @@ func TestResolveModelIDForVoice_InferByUniqueVoiceName(t *testing.T) {
 			"data": []map[string]any{
 				{
 					"id":             "voice-1",
-					"name":           "poe",
+					"name":           "achernar",
 					"language":       "multiple",
-					"model":          "gpro",
+					"model":          "gpro38",
 					"formats":        []string{"wav"},
 					"supports_style": true,
 				},
@@ -77,11 +77,11 @@ func TestResolveModelIDForVoice_InferByUniqueVoiceName(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got, err := resolveModelIDForVoice("poe", "", server.URL+"/api/v1/speech")
+	got, err := resolveModelIDForVoice("achernar", "", server.URL+"/api/v1/speech")
 	if err != nil {
 		t.Fatalf("resolveModelIDForVoice returned error: %v", err)
 	}
-	if got != "gpro" {
-		t.Fatalf("expected gpro, got %s", got)
+	if got != "gpro38" {
+		t.Fatalf("expected gpro38, got %s", got)
 	}
 }

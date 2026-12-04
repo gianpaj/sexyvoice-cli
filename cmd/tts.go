@@ -39,10 +39,10 @@ func NewTTSCmd() *cobra.Command {
 			shouldPlay := playback.IsPlaybackEnabled() && (play || output == "")
 
 			if voice == "" {
-				return fmt.Errorf("--voice is required. You can use --voice poe")
+				return fmt.Errorf("--voice is required. You can use --voice achernar")
 			}
 			if modelID == "" {
-				return fmt.Errorf("--model-id is required. You can use --model-id %s", api.ModelIDGPro)
+				return fmt.Errorf("--model-id is required. You can use --model-id %s", api.ModelIDGPro38)
 			}
 			if !api.IsValidModelID(modelID) {
 				return fmt.Errorf("invalid model-id: %s (valid options: %s)", modelID, strings.Join(api.ValidModelIDs(), ", "))
