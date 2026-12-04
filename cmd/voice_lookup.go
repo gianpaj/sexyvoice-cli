@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/gianpaj/sexyvoice-cli/internal/api"
 	"github.com/gianpaj/sexyvoice-cli/internal/config"
@@ -9,11 +10,11 @@ import (
 
 func resolveModelIDForVoice(voice, modelID, apiURL string) (string, error) {
 	if voice == "" {
-		return "", fmt.Errorf("--voice is required. You can use --voice poe")
+		return "", fmt.Errorf("--voice is required. You can use --voice achernar")
 	}
 	if modelID != "" {
 		if !api.IsValidModelID(modelID) {
-			return "", fmt.Errorf("invalid model-id: %s (valid options: %s)", modelID, joinValidModelIDs())
+			return "", fmt.Errorf("invalid model-id: %s (valid options: %s)", modelID, strings.Join(api.ValidModelIDs(), ", "))
 		}
 		return modelID, nil
 	}
@@ -57,8 +58,4 @@ func resolveModelIDForVoice(voice, modelID, apiURL string) (string, error) {
 	default:
 		return "", fmt.Errorf("--model-id is required because voice %q matched multiple entries", voice)
 	}
-}
-
-func joinValidModelIDs() string {
-	return "gpro, grok, orpheus"
 }

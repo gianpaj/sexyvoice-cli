@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -18,9 +19,9 @@ const (
 	defaultAPIBaseURL   = "https://sexyvoice.ai/api/v1/speech"
 	defaultDashboardURL = "https://sexyvoice.ai"
 
-	ModelIDGPro    = "gpro"
+	ModelIDGPro38  = "gpro38"
 	ModelIDOrpheus = "orpheus"
-	ModelIDGrok    = "grok"
+	ModelIDXAI     = "xai"
 
 	// Legacy constants retained so older internal files still compile.
 	ModelIDArcana   = "arcana"
@@ -31,10 +32,10 @@ const (
 	ModelIDMistV3   = "mistv3"
 )
 
-var validModelIDs = map[string]bool{
-	ModelIDGPro:    true,
-	ModelIDOrpheus: true,
-	ModelIDGrok:    true,
+var modelFormats = map[string][]string{
+	ModelIDGPro38:  {"wav"},
+	ModelIDOrpheus: {"mp3"},
+	ModelIDXAI:     {"mp3", "wav"},
 }
 
 type Client struct {
@@ -117,12 +118,13 @@ type apiErrorEnvelope struct {
 }
 
 func IsValidModelID(modelID string) bool {
-	return validModelIDs[modelID]
+	_, ok := modelFormats[modelID]
+	return ok
 }
 
 func ValidModelIDs() []string {
-	ids := make([]string, 0, len(validModelIDs))
-	for id := range validModelIDs {
+	ids := make([]string, 0, len(modelFormats))
+	for id := range modelFormats {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
@@ -152,18 +154,19 @@ func ValidateModelParams(opts *TTSOptions) error {
 	if opts.ModelID == "" {
 		return fmt.Errorf("model is required")
 	}
-	if !IsValidModelID(opts.ModelID) {
+	formats, ok := modelFormats[opts.ModelID]
+	if !ok {
 		return fmt.Errorf("invalid model: %s (valid options: %s)", opts.ModelID, strings.Join(ValidModelIDs(), ", "))
 	}
-	if format := normalizeResponseFormat(opts.AudioFormat); format != "" && format != "wav" && format != "mp3" {
-		return fmt.Errorf("unsupported format: %s (supported: wav, mp3)", opts.AudioFormat)
+	if format := normalizeResponseFormat(opts.AudioFormat); format != "" && !slices.Contains(formats, format) {
+		return fmt.Errorf("unsupported format %q for model %q (supported: %s)", opts.AudioFormat, opts.ModelID, strings.Join(formats, ", "))
 	}
 	return nil
 }
 
 func GetAudioFormat(modelID string) string {
-	if modelID == ModelIDGPro {
-		return "audio/wav"
+	if formats := modelFormats[modelID]; len(formats) > 0 {
+		return "audio/" + formats[0]
 	}
 	return "audio/mp3"
 }

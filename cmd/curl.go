@@ -25,13 +25,6 @@ type CurlOptions struct {
 	Lang    string
 }
 
-func audioFormatToExt(format string) string {
-	if format == "audio/mp3" || format == "audio/mpeg" || format == "mp3" {
-		return "mp3"
-	}
-	return "wav"
-}
-
 func generateCurlCommand(opts CurlOptions, ttsOpts *api.TTSOptions) (string, error) {
 	reqBody := api.TTSRequest{
 		Model:          opts.ModelID,
@@ -63,26 +56,17 @@ func generateCurlCommand(opts CurlOptions, ttsOpts *api.TTSOptions) (string, err
 		authPrefix = "Bearer"
 	}
 
-	contentType := api.GetAudioFormat(opts.ModelID)
-	if opts.Format == "wav" {
-		contentType = "audio/wav"
-	} else if opts.Format == "mp3" {
-		contentType = "audio/mp3"
-	}
-	outputFile := "output." + audioFormatToExt(contentType)
-
 	var b strings.Builder
 	jsonStr := strings.ReplaceAll(string(jsonBody), "'", "'\\''")
 
 	if opts.Oneline {
-		b.WriteString(fmt.Sprintf("curl -X POST '%s' -H 'Accept: application/json' -H \"Authorization: %s $(sexyvoice key)\" -H 'Content-Type: application/json' -o '%s' -f -d '%s'", apiURL, authPrefix, outputFile, jsonStr))
+		b.WriteString(fmt.Sprintf("curl -X POST '%s' -H 'Accept: application/json' -H \"Authorization: %s $(sexyvoice key)\" -H 'Content-Type: application/json' -f -d '%s'", apiURL, authPrefix, jsonStr))
 	} else {
 		b.WriteString("curl --request POST \\\n")
 		b.WriteString(fmt.Sprintf("  --url '%s' \\\n", apiURL))
 		b.WriteString("  --header 'Accept: application/json' \\\n")
 		b.WriteString(fmt.Sprintf("  --header \"Authorization: %s $(sexyvoice key)\" \\\n", authPrefix))
 		b.WriteString("  --header 'Content-Type: application/json' \\\n")
-		b.WriteString(fmt.Sprintf("  --output '%s' \\\n", outputFile))
 		b.WriteString("  --fail \\\n")
 		b.WriteString(fmt.Sprintf("  --data '%s'", jsonStr))
 	}
@@ -104,6 +88,7 @@ func NewCurlCmd() *cobra.Command {
 		Use:   "curl TEXT",
 		Short: "Generate curl command for speech request",
 		Long: `Generate a curl command for making SexyVoice speech API requests.
+The API returns JSON with the audio download URL.
 
 Run without arguments to see an example:
   sexyvoice curl
@@ -112,7 +97,7 @@ For easy copy-paste (single line):
   sexyvoice curl --oneline
 
 Or provide your own text:
-  sexyvoice curl "your text here" --voice poe --model-id gpro`,
+  sexyvoice curl "your text here" --voice achernar --model-id gpro38`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			text := "Hello from SexyVoice"
@@ -126,10 +111,10 @@ Or provide your own text:
 				}
 			} else {
 				if voice == "" {
-					voice = "poe"
+					voice = "achernar"
 				}
 				if modelID == "" {
-					modelID = api.ModelIDGPro
+					modelID = api.ModelIDGPro38
 				}
 			}
 
@@ -177,7 +162,7 @@ Or provide your own text:
 				return err
 			}
 
-			fmt.Println(curlCmd)
+			fmt.Fprintln(cmd.OutOrStdout(), curlCmd)
 			return nil
 		},
 	}

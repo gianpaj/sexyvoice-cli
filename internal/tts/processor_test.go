@@ -39,7 +39,7 @@ func TestRunNonInteractive_SaveToFile(t *testing.T) {
 	outputFile := filepath.Join(t.TempDir(), "output.wav")
 	err := RunNonInteractive(RunOptions{
 		Text:       "hello",
-		TTSOptions: &api.TTSOptions{Speaker: "poe", ModelID: api.ModelIDGPro},
+		TTSOptions: &api.TTSOptions{Speaker: "achernar", ModelID: api.ModelIDGPro38},
 		Output:     outputFile,
 		Quiet:      true,
 		Version:    "test",
@@ -53,7 +53,7 @@ func TestRunNonInteractive_MissingAPIKey(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	err := RunNonInteractive(RunOptions{
 		Text:       "hello",
-		TTSOptions: &api.TTSOptions{Speaker: "poe", ModelID: api.ModelIDGPro},
+		TTSOptions: &api.TTSOptions{Speaker: "achernar", ModelID: api.ModelIDGPro38},
 		Output:     filepath.Join(t.TempDir(), "output.wav"),
 		Quiet:      true,
 		Version:    "test",

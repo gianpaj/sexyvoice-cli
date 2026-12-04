@@ -12,53 +12,36 @@ import (
 	"github.com/gianpaj/sexyvoice-cli/internal/config"
 )
 
-func setupTTSServer(t *testing.T, audioURL string, audio []byte, contentType string) *httptest.Server {
-	t.Helper()
-	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/api/v1/speech":
-			var body map[string]any
-			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-				t.Fatalf("decode failed: %v", err)
-			}
-			if body["model"] != "gpro" {
-				t.Fatalf("expected model gpro, got %v", body["model"])
-			}
-			if body["voice"] != "poe" {
-				t.Fatalf("expected voice poe, got %v", body["voice"])
-			}
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]string{"url": audioURL})
-		case "/audio.wav":
-			w.Header().Set("Content-Type", contentType)
-			_, _ = w.Write(audio)
-		default:
-			http.NotFound(w, r)
-		}
-	}))
-}
-
 func TestTTSCmd_Stdout(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	audio := []byte("RIFF....WAVE")
 
-	var server *httptest.Server
-	server = setupTTSServer(t, "", audio, "audio/wav")
-	defer server.Close()
-
-	audioURL := server.URL + "/audio.wav"
-	server.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/v1/speech":
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Errorf("decode failed: %v", err)
+				http.Error(w, "invalid JSON", http.StatusBadRequest)
+				return
+			}
+			if body["model"] != "gpro38" || body["voice"] != "achernar" || body["input"] != "hello" ||
+				body["style"] != "happy" || body["seed"] != float64(0) {
+				t.Errorf("unexpected speech request: %v", body)
+			}
+			if _, ok := body["response_format"]; ok {
+				t.Errorf("expected the API to choose the default audio format: %v", body)
+			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]string{"url": audioURL})
+			_ = json.NewEncoder(w).Encode(map[string]string{"url": "http://" + r.Host + "/audio.wav"})
 		case "/audio.wav":
 			w.Header().Set("Content-Type", "audio/wav")
 			_, _ = w.Write(audio)
 		default:
 			http.NotFound(w, r)
 		}
-	})
+	}))
+	defer server.Close()
 
 	t.Setenv("SEXYVOICE_API_URL", server.URL+"/api/v1/speech")
 	if err := config.SaveAPIKey("test-key"); err != nil {
@@ -71,7 +54,7 @@ func TestTTSCmd_Stdout(t *testing.T) {
 	defer func() { os.Stdout = oldStdout }()
 
 	cmd := NewTTSCmd()
-	cmd.SetArgs([]string{"hello", "--voice", "poe", "--model-id", "gpro", "-o", "-"})
+	cmd.SetArgs([]string{"hello", "--voice", "achernar", "--model-id", "gpro38", "--style", "happy", "--seed", "0", "-o", "-"})
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("Execute failed: %v", err)
 	}
@@ -85,10 +68,17 @@ func TestTTSCmd_Stdout(t *testing.T) {
 }
 
 func TestTTSCmd_RequiresVoiceAndModel(t *testing.T) {
-	cmd := NewTTSCmd()
-	if err := cmd.RunE(cmd, []string{"hello"}); err == nil {
-		t.Fatal("expected validation error")
-	} else if !strings.Contains(err.Error(), "--voice") {
-		t.Fatalf("expected voice error, got %v", err)
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"hello", "-o", "-"}, "--voice is required"},
+		{[]string{"hello", "-o", "-", "--voice", "achernar"}, "--model-id is required"},
+	} {
+		cmd := NewTTSCmd()
+		cmd.SetArgs(tt.args)
+		if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("Execute(%v) = %v, want %q", tt.args, err, tt.want)
+		}
 	}
 }

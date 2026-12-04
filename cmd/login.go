@@ -22,6 +22,8 @@ func isAuthError(err error) bool {
 }
 
 func NewLoginCmd() *cobra.Command {
+	const example = `sexyvoice tts "Hello from SexyVoice" --voice achernar --model-id ` + api.ModelIDGPro38 + " -o hello.wav"
+
 	return &cobra.Command{
 		Use:   "login",
 		Short: "Authenticate with your SexyVoice API key",
@@ -54,7 +56,7 @@ func NewLoginCmd() *cobra.Command {
 					return err
 				}
 				fmt.Println(styles.Error("Could not verify API key: " + err.Error()))
-				fmt.Println(styles.Dim("Key saved anyway. Run 'sexyvoice tts \"hello\" --voice poe --model-id gpro -o hello.wav' to test when ready."))
+				fmt.Println(styles.Dim("Key saved anyway. To test it, run " + example))
 				return nil
 			}
 
@@ -63,7 +65,7 @@ func NewLoginCmd() *cobra.Command {
 			}
 
 			fmt.Println(styles.Success("Logged in successfully!"))
-			fmt.Println(styles.Dim("Try: sexyvoice tts \"hello\" --voice poe --model-id gpro -o hello.wav"))
+			fmt.Println(styles.Dim("Try " + example))
 			return nil
 		},
 	}
