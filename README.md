@@ -43,11 +43,21 @@ brew install gianpaj/sexyvoice-cli/sexyvoice-cli
 
 ### Add SexyVoice to your agent
 
-Copy this command into your terminal and sign in once.
+Copy the command for your platform and sign in once.
+
+**macOS and Linux**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.sh | sh -s -- --agent codex
 ```
+
+**Windows x64 and ARM64**
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.ps1'))) -Agent codex
+```
+
+Omit `-Agent codex` to install only the CLI on Windows.
 
 Use `claude-code`, `codex`, `cursor`, or `opencode` for your agent. If the CLI is
 already installed, run `sexyvoice setup codex` instead.

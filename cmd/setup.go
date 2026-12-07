@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
@@ -114,12 +116,35 @@ func installAgentSkill(home string, agentSkillDir []string) error {
 		return err
 	}
 	link := filepath.Join(parent, skillName)
-	linkErr := os.Symlink(dir, link)
-	if errors.Is(linkErr, os.ErrExist) {
-		if target, err := os.Readlink(link); err == nil && target == dir {
-			return nil
-		}
-		return fmt.Errorf("move the existing skill at %q and rerun setup: %w", link, linkErr)
+	linkErr := linkAgentSkill(dir, link)
+	if linkErr == nil {
+		return nil
+	}
+	if target, err := os.Readlink(link); err == nil && filepath.Clean(target) == dir {
+		return nil
+	}
+	if _, err := os.Lstat(link); err == nil {
+		return fmt.Errorf("move the existing skill at %q and rerun setup", link)
 	}
 	return linkErr
+}
+
+func linkAgentSkill(dir, link string) error {
+	if runtime.GOOS != "windows" {
+		return os.Symlink(dir, link)
+	}
+	if _, err := os.Lstat(link); err == nil {
+		return os.ErrExist
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	// Directory junctions work without Developer Mode or administrator rights.
+	powershell := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	command := exec.Command(powershell, "-NoProfile", "-NonInteractive", "-Command",
+		"New-Item -ItemType Junction -Path $env:SEXYVOICE_SKILL_LINK -Value $env:SEXYVOICE_SKILL_TARGET -ErrorAction Stop | Out-Null")
+	command.Env = append(os.Environ(), "SEXYVOICE_SKILL_LINK="+link, "SEXYVOICE_SKILL_TARGET="+dir)
+	if output, err := command.CombinedOutput(); err != nil {
+		return fmt.Errorf("create skill junction at %q: %w\n%s", link, err, output)
+	}
+	return nil
 }

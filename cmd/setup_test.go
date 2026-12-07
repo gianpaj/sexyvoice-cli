@@ -36,7 +36,7 @@ func TestInstallAgentSkill(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if target != dir {
+				if filepath.Clean(target) != dir {
 					t.Fatalf("skill link points to %q, want %q", target, dir)
 				}
 			}
@@ -106,6 +106,7 @@ func TestSetupCredentials(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			home := t.TempDir()
 			t.Setenv("HOME", home)
+			t.Setenv("USERPROFILE", home)
 			t.Setenv(config.EnvAuthHeaderPrefix, "")
 			t.Setenv(config.EnvAPIKey, "")
 
@@ -160,7 +161,9 @@ func TestSetupCredentials(t *testing.T) {
 }
 
 func TestSetupWithoutKeyInNonInteractiveShell(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	t.Setenv(config.EnvAPIKey, "")
 	reader, writer, err := os.Pipe()
 	if err != nil {
