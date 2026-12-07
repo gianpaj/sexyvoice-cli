@@ -29,9 +29,9 @@ func TestVoicesCmd_TableOutput(t *testing.T) {
 			"data": []map[string]any{
 				{
 					"id":             "voice-1",
-					"name":           "poe",
+					"name":           "achernar",
 					"language":       "multiple",
-					"model":          "gpro",
+					"model":          "gpro38",
 					"formats":        []string{"wav"},
 					"supports_style": true,
 				},
@@ -50,7 +50,7 @@ func TestVoicesCmd_TableOutput(t *testing.T) {
 	}
 
 	output := out.String()
-	for _, fragment := range []string{"NAME", "poe", "gpro", "multiple", "wav", "yes", "voice-1"} {
+	for _, fragment := range []string{"NAME", "achernar", "gpro38", "multiple", "wav", "yes", "voice-1"} {
 		if !strings.Contains(output, fragment) {
 			t.Fatalf("expected output to contain %q\n%s", fragment, output)
 		}

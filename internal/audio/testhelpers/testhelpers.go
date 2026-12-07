@@ -3,7 +3,26 @@ package testhelpers
 import (
 	"bytes"
 	"encoding/binary"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
 )
+
+// UseALSANullSink lets Linux playback tests run without a sound card.
+// Call it before opening the first playback device. ALSA loads its config once per process.
+func UseALSANullSink(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS != "linux" {
+		return
+	}
+
+	configPath := filepath.Join(t.TempDir(), "alsa.conf")
+	if err := os.WriteFile(configPath, []byte("pcm.!default { type null }\n"), 0600); err != nil {
+		t.Fatalf("write ALSA config: %v", err)
+	}
+	t.Setenv("ALSA_CONFIG_PATH", configPath)
+}
 
 func MakeValidWAV(sampleCount int) []byte {
 	var buf bytes.Buffer

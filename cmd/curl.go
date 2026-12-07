@@ -11,37 +11,13 @@ import (
 	"github.com/gianpaj/sexyvoice-cli/internal/config"
 )
 
-type CurlOptions struct {
-	Text       string
-	Voice      string
-	ModelID    string
-	Format     string
+type curlOptions struct {
 	Oneline    bool
 	APIURL     string
 	AuthPrefix string
-
-	// Legacy fields retained so older tests still compile.
-	Speaker string
-	Lang    string
 }
 
-func audioFormatToExt(format string) string {
-	if format == "audio/mp3" || format == "audio/mpeg" || format == "mp3" {
-		return "mp3"
-	}
-	return "wav"
-}
-
-func generateCurlCommand(opts CurlOptions, ttsOpts *api.TTSOptions) (string, error) {
-	reqBody := api.TTSRequest{
-		Model:          opts.ModelID,
-		Input:          opts.Text,
-		Voice:          opts.Voice,
-		ResponseFormat: opts.Format,
-		Style:          ttsOpts.Style,
-		Seed:           ttsOpts.Seed,
-	}
-
+func generateCurlCommand(reqBody api.TTSRequest, opts curlOptions) (string, error) {
 	var jsonBody []byte
 	var err error
 	if opts.Oneline {
@@ -63,26 +39,17 @@ func generateCurlCommand(opts CurlOptions, ttsOpts *api.TTSOptions) (string, err
 		authPrefix = "Bearer"
 	}
 
-	contentType := api.GetAudioFormat(opts.ModelID)
-	if opts.Format == "wav" {
-		contentType = "audio/wav"
-	} else if opts.Format == "mp3" {
-		contentType = "audio/mp3"
-	}
-	outputFile := "output." + audioFormatToExt(contentType)
-
 	var b strings.Builder
 	jsonStr := strings.ReplaceAll(string(jsonBody), "'", "'\\''")
 
 	if opts.Oneline {
-		b.WriteString(fmt.Sprintf("curl -X POST '%s' -H 'Accept: application/json' -H \"Authorization: %s $(sexyvoice key)\" -H 'Content-Type: application/json' -o '%s' -f -d '%s'", apiURL, authPrefix, outputFile, jsonStr))
+		b.WriteString(fmt.Sprintf("curl -X POST '%s' -H 'Accept: application/json' -H \"Authorization: %s $(sexyvoice key)\" -H 'Content-Type: application/json' -f -d '%s'", apiURL, authPrefix, jsonStr))
 	} else {
 		b.WriteString("curl --request POST \\\n")
 		b.WriteString(fmt.Sprintf("  --url '%s' \\\n", apiURL))
 		b.WriteString("  --header 'Accept: application/json' \\\n")
 		b.WriteString(fmt.Sprintf("  --header \"Authorization: %s $(sexyvoice key)\" \\\n", authPrefix))
 		b.WriteString("  --header 'Content-Type: application/json' \\\n")
-		b.WriteString(fmt.Sprintf("  --output '%s' \\\n", outputFile))
 		b.WriteString("  --fail \\\n")
 		b.WriteString(fmt.Sprintf("  --data '%s'", jsonStr))
 	}
@@ -104,6 +71,7 @@ func NewCurlCmd() *cobra.Command {
 		Use:   "curl TEXT",
 		Short: "Generate curl command for speech request",
 		Long: `Generate a curl command for making SexyVoice speech API requests.
+The API returns JSON with the audio download URL.
 
 Run without arguments to see an example:
   sexyvoice curl
@@ -112,7 +80,7 @@ For easy copy-paste (single line):
   sexyvoice curl --oneline
 
 Or provide your own text:
-  sexyvoice curl "your text here" --voice poe --model-id gpro`,
+  sexyvoice curl "your text here" --voice achernar --model-id gpro38`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			text := "Hello from SexyVoice"
@@ -126,27 +94,11 @@ Or provide your own text:
 				}
 			} else {
 				if voice == "" {
-					voice = "poe"
+					voice = "achernar"
 				}
 				if modelID == "" {
-					modelID = api.ModelIDGPro
+					modelID = api.ModelIDGPro38
 				}
-			}
-
-			if !api.IsValidModelID(modelID) {
-				return fmt.Errorf("invalid model-id: %s (valid options: %s)", modelID, strings.Join(api.ValidModelIDs(), ", "))
-			}
-			if format != "" && format != "wav" && format != "mp3" {
-				return fmt.Errorf("unsupported format: %s (supported: wav, mp3)", format)
-			}
-
-			resolved, err := config.ResolveConfigWithOptions(config.ResolveOptions{
-				EnvName:        ConfigEnv,
-				APIURLOverride: apiURL,
-				ConfigFile:     ConfigFile,
-			})
-			if err != nil {
-				return err
 			}
 
 			ttsOpts := &api.TTSOptions{
@@ -164,20 +116,25 @@ Or provide your own text:
 				return err
 			}
 
-			curlCmd, err := generateCurlCommand(CurlOptions{
-				Text:       text,
-				Voice:      voice,
-				ModelID:    modelID,
-				Format:     format,
-				Oneline:    oneline,
-				APIURL:     resolved.APIURL,
-				AuthPrefix: resolved.AuthHeaderPrefix,
-			}, ttsOpts)
+			resolved, err := config.ResolveConfigWithOptions(config.ResolveOptions{
+				EnvName:        ConfigEnv,
+				APIURLOverride: apiURL,
+				ConfigFile:     ConfigFile,
+			})
 			if err != nil {
 				return err
 			}
 
-			fmt.Println(curlCmd)
+			curlCmd, err := generateCurlCommand(ttsOpts.Request(text), curlOptions{
+				Oneline:    oneline,
+				APIURL:     resolved.APIURL,
+				AuthPrefix: resolved.AuthHeaderPrefix,
+			})
+			if err != nil {
+				return err
+			}
+
+			fmt.Fprintln(cmd.OutOrStdout(), curlCmd)
 			return nil
 		},
 	}
@@ -186,7 +143,7 @@ Or provide your own text:
 	cmd.Flags().StringVarP(&voice, "speaker", "s", "", "Alias for --voice")
 	cmd.Flags().MarkHidden("speaker")
 	cmd.Flags().StringVarP(&modelID, "model-id", "m", "", fmt.Sprintf("Model ID (required, one of: %s)", strings.Join(api.ValidModelIDs(), ", ")))
-	cmd.Flags().StringVarP(&format, "format", "f", "", "Response format: wav or mp3")
+	cmd.Flags().StringVarP(&format, "format", "f", "", "Audio format supported by the model")
 	cmd.Flags().StringVar(&style, "style", "", "Optional style prompt")
 	cmd.Flags().IntVar(&seed, "seed", 0, "Optional deterministic seed")
 	cmd.Flags().BoolVar(&oneline, "oneline", false, "Output as single line (easier to copy-paste)")

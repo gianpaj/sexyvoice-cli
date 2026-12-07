@@ -11,6 +11,8 @@ import (
 )
 
 func TestPlay_HappyPath(t *testing.T) {
+	testhelpers.UseALSANullSink(t)
+
 	wavData := testhelpers.MakeValidWAV(24000)
 	tmpDir := t.TempDir()
 	wavFile := filepath.Join(tmpDir, "test.wav")
