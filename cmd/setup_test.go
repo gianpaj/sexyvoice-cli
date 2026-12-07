@@ -32,12 +32,20 @@ func TestInstallAgentSkill(t *testing.T) {
 			}
 			if parts := agentSkillDirs[agent]; parts != nil {
 				link := filepath.Join(append([]string{home}, parts...)...)
-				target, err := os.Readlink(filepath.Join(link, skillName))
+				link = filepath.Join(link, skillName)
+				if _, err := os.Readlink(link); err != nil {
+					t.Fatal(err)
+				}
+				target, err := os.Stat(link)
 				if err != nil {
 					t.Fatal(err)
 				}
-				if filepath.Clean(target) != dir {
-					t.Fatalf("skill link points to %q, want %q", target, dir)
+				shared, err := os.Stat(dir)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !os.SameFile(target, shared) {
+					t.Fatalf("skill link at %q must resolve to %q", link, dir)
 				}
 			}
 		})

@@ -120,8 +120,13 @@ func installAgentSkill(home string, agentSkillDir []string) error {
 	if linkErr == nil {
 		return nil
 	}
-	if target, err := os.Readlink(link); err == nil && filepath.Clean(target) == dir {
-		return nil
+	if _, err := os.Readlink(link); err == nil {
+		// Windows junctions can expand a short path such as RUNNER~1.
+		target, targetErr := os.Stat(link)
+		shared, sharedErr := os.Stat(dir)
+		if targetErr == nil && sharedErr == nil && os.SameFile(target, shared) {
+			return nil
+		}
 	}
 	if _, err := os.Lstat(link); err == nil {
 		return fmt.Errorf("move the existing skill at %q and rerun setup", link)

@@ -38,6 +38,7 @@ jobs:
 
   windows:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - runner: windows-latest
