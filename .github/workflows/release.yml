@@ -21,17 +21,17 @@ jobs:
             target: darwin-arm64
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          go-version: stable
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y pkg-config libasound2-dev
       - name: Test the CLI
         if: runner.os == 'Linux'
-        run: |
-          printf 'pcm.!default { type null }\n' > "$RUNNER_TEMP/asound.conf"
-          ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf" go test ./...
+        run: go test ./...
       - name: Package the CLI
         env:
           TARGET: ${{ matrix.target }}
@@ -40,7 +40,7 @@ jobs:
           go build -trimpath -ldflags "-s -w -X main.version=$GITHUB_REF_NAME" -o dist/sexyvoice .
           dist/sexyvoice setup --help
           tar -czf "dist/sexyvoice-$TARGET.tar.gz" -C dist sexyvoice
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: ${{ matrix.target }}
           path: dist/sexyvoice-${{ matrix.target }}.tar.gz
@@ -52,7 +52,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           path: dist
           merge-multiple: true
