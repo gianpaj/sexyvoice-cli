@@ -9,6 +9,8 @@ import (
 )
 
 func TestRunNonInteractivePlay_ValidWAV(t *testing.T) {
+	testhelpers.UseALSANullSink(t)
+
 	wavData := testhelpers.MakeValidWAV(100)
 	tmpDir := t.TempDir()
 	wavFile := filepath.Join(tmpDir, "test.wav")

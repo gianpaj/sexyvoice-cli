@@ -36,8 +36,8 @@ func TestTTS_Pipeline(t *testing.T) {
 	})
 
 	got, err := client.TTS("hello world", &api.TTSOptions{
-		Speaker: "poe",
-		ModelID: api.ModelIDGPro,
+		Speaker: "achernar",
+		ModelID: api.ModelIDGPro38,
 	})
 	if err != nil {
 		t.Fatalf("TTS failed: %v", err)

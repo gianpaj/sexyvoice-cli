@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -19,9 +20,9 @@ const (
 	defaultAPIBaseURL   = "https://sexyvoice.ai/api/v1/speech"
 	defaultDashboardURL = "https://sexyvoice.ai"
 
-	ModelIDGPro    = "gpro"
+	ModelIDGPro38  = "gpro38"
 	ModelIDOrpheus = "orpheus"
-	ModelIDGrok    = "grok"
+	ModelIDXAI     = "xai"
 
 	// Legacy constants retained so older internal files still compile.
 	ModelIDArcana   = "arcana"
@@ -32,10 +33,10 @@ const (
 	ModelIDMistV3   = "mistv3"
 )
 
-var validModelIDs = map[string]bool{
-	ModelIDGPro:    true,
-	ModelIDOrpheus: true,
-	ModelIDGrok:    true,
+var modelFormats = map[string][]string{
+	ModelIDGPro38:  {"wav"},
+	ModelIDOrpheus: {"mp3"},
+	ModelIDXAI:     {"mp3", "wav"},
 }
 
 type Client struct {
@@ -94,6 +95,17 @@ type TTSOptions struct {
 	SaveOovs                 *bool
 }
 
+func (opts *TTSOptions) Request(text string) TTSRequest {
+	return TTSRequest{
+		Model:          opts.ModelID,
+		Input:          text,
+		Voice:          opts.Speaker,
+		ResponseFormat: normalizeResponseFormat(opts.AudioFormat),
+		Style:          opts.Style,
+		Seed:           opts.Seed,
+	}
+}
+
 type speechResponse struct {
 	URL string `json:"url"`
 }
@@ -117,13 +129,9 @@ type apiErrorEnvelope struct {
 	} `json:"error"`
 }
 
-func IsValidModelID(modelID string) bool {
-	return validModelIDs[modelID]
-}
-
 func ValidModelIDs() []string {
-	ids := make([]string, 0, len(validModelIDs))
-	for id := range validModelIDs {
+	ids := make([]string, 0, len(modelFormats))
+	for id := range modelFormats {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
@@ -153,18 +161,25 @@ func ValidateModelParams(opts *TTSOptions) error {
 	if opts.ModelID == "" {
 		return fmt.Errorf("model is required")
 	}
-	if !IsValidModelID(opts.ModelID) {
+	formats, ok := modelFormats[opts.ModelID]
+	if !ok {
+		switch opts.ModelID {
+		case "gpro", "gpro31":
+			return fmt.Errorf("model %q is retired. Use %q with a supported voice", opts.ModelID, ModelIDGPro38)
+		case "grok":
+			return fmt.Errorf("invalid model %q. Use %q for Grok voices", opts.ModelID, ModelIDXAI)
+		}
 		return fmt.Errorf("invalid model: %s (valid options: %s)", opts.ModelID, strings.Join(ValidModelIDs(), ", "))
 	}
-	if format := normalizeResponseFormat(opts.AudioFormat); format != "" && format != "wav" && format != "mp3" {
-		return fmt.Errorf("unsupported format: %s (supported: wav, mp3)", opts.AudioFormat)
+	if format := normalizeResponseFormat(opts.AudioFormat); format != "" && !slices.Contains(formats, format) {
+		return fmt.Errorf("unsupported format %q for model %q (supported: %s)", opts.AudioFormat, opts.ModelID, strings.Join(formats, ", "))
 	}
 	return nil
 }
 
 func GetAudioFormat(modelID string) string {
-	if modelID == ModelIDGPro {
-		return "audio/wav"
+	if formats := modelFormats[modelID]; len(formats) > 0 {
+		return "audio/" + formats[0]
 	}
 	return "audio/mp3"
 }
@@ -251,14 +266,7 @@ func (c *Client) TTSStream(text string, opts *TTSOptions) (*TTSStreamResult, err
 		return nil, err
 	}
 
-	reqBody, err := json.Marshal(TTSRequest{
-		Model:          opts.ModelID,
-		Input:          text,
-		Voice:          opts.Speaker,
-		ResponseFormat: normalizeResponseFormat(opts.AudioFormat),
-		Style:          opts.Style,
-		Seed:           opts.Seed,
-	})
+	reqBody, err := json.Marshal(opts.Request(text))
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal request: %w", err)
 	}
@@ -404,20 +412,14 @@ func EffectiveOpts(opts *TTSOptions) (speaker, modelId, lang string) {
 }
 
 func normalizeResponseFormat(value string) string {
-	switch strings.TrimSpace(strings.ToLower(value)) {
-	case "", "audio/wav":
-		if strings.TrimSpace(strings.ToLower(value)) == "audio/wav" {
-			return "wav"
-		}
-		return ""
-	case "wav":
+	format := strings.ToLower(strings.TrimSpace(value))
+	switch format {
+	case "audio/wav":
 		return "wav"
 	case "audio/mp3", "audio/mpeg":
 		return "mp3"
-	case "mp3":
-		return "mp3"
 	default:
-		return strings.TrimSpace(strings.ToLower(value))
+		return format
 	}
 }
 
