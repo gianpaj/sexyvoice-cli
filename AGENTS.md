@@ -7,6 +7,7 @@ This repo is the SexyVoice CLI fork of the original Rime CLI.
 The active product scope is the public SexyVoice speech API only:
 - `POST /api/v1/speech`
 - browser-driven API-key login through the SexyVoice dashboard
+- agent skill installation and sign-in via `sexyvoice setup AGENT`
 - local config, curl generation, audio download, and playback
 
 The fork intentionally does not preserve product-specific Rime features like:
@@ -39,7 +40,7 @@ It works like this:
 1. CLI starts a localhost callback server.
 2. Browser opens the SexyVoice dashboard CLI login page.
 3. User logs in through the site if needed.
-4. User selects an existing API key to rotate, or creates a new one if none exists.
+4. User creates a dedicated CLI key when eligible or selects an existing key to rotate.
 5. The dashboard creates a one-time CLI exchange session.
 6. The browser redirects back to localhost with an exchange token.
 7. CLI redeems the token at `/api/cli-login-sessions/redeem` and stores the returned API key.

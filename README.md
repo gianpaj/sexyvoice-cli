@@ -77,6 +77,11 @@ sexyvoice curl "Hello from SexyVoice" --voice achernar --model-id gpro38 --forma
 
 ## Commands
 
+### `sexyvoice setup AGENT`
+
+Installs the bundled skill for your agent, opens browser sign-in if you need
+a key, and verifies access by listing voices.
+
 ### `sexyvoice login`
 
 Opens the SexyVoice dashboard in your browser and saves an API key locally.
