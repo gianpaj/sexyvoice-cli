@@ -85,6 +85,9 @@ Common flags:
 | Grok | `xai` | MP3 (default), WAV |
 | Orpheus | `orpheus` | MP3 (default) |
 
+For Grok voices, use `xai` in place of `grok`. Gemini model IDs `gpro` and
+`gpro31` are retired. Use `gpro38` with a supported voice such as `achernar`.
+
 ### `sexyvoice voices`
 
 List available voices and their model IDs, languages, audio formats, and style

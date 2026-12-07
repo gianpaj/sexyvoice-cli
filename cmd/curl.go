@@ -101,9 +101,6 @@ Or provide your own text:
 				}
 			}
 
-			if !api.IsValidModelID(modelID) {
-				return fmt.Errorf("invalid model-id: %s (valid options: %s)", modelID, strings.Join(api.ValidModelIDs(), ", "))
-			}
 			ttsOpts := &api.TTSOptions{
 				Speaker:     voice,
 				ModelID:     modelID,

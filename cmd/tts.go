@@ -44,9 +44,7 @@ func NewTTSCmd() *cobra.Command {
 			if modelID == "" {
 				return fmt.Errorf("--model-id is required. You can use --model-id %s", api.ModelIDGPro38)
 			}
-			if !api.IsValidModelID(modelID) {
-				return fmt.Errorf("invalid model-id: %s (valid options: %s)", modelID, strings.Join(api.ValidModelIDs(), ", "))
-			}
+
 			opts := &api.TTSOptions{
 				Speaker:     voice,
 				ModelID:     modelID,

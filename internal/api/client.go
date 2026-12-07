@@ -167,6 +167,12 @@ func ValidateModelParams(opts *TTSOptions) error {
 	}
 	formats, ok := modelFormats[opts.ModelID]
 	if !ok {
+		switch opts.ModelID {
+		case "gpro", "gpro31":
+			return fmt.Errorf("model %q is retired. Use %q with a supported voice", opts.ModelID, ModelIDGPro38)
+		case "grok":
+			return fmt.Errorf("invalid model %q. Use %q for Grok voices", opts.ModelID, ModelIDXAI)
+		}
 		return fmt.Errorf("invalid model: %s (valid options: %s)", opts.ModelID, strings.Join(ValidModelIDs(), ", "))
 	}
 	if format := normalizeResponseFormat(opts.AudioFormat); format != "" && !slices.Contains(formats, format) {

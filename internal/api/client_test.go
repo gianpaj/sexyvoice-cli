@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -31,9 +32,14 @@ func TestModelFormats(t *testing.T) {
 		})
 	}
 
-	for _, model := range []string{"gpro", "gpro31", "grok"} {
-		if err := ValidateModelParams(&TTSOptions{ModelID: model}); err == nil {
-			t.Errorf("accepted retired or unsupported model %q", model)
+	for model, replacement := range map[string]string{
+		"gpro":   "gpro38",
+		"gpro31": "gpro38",
+		"grok":   "xai",
+	} {
+		err := ValidateModelParams(&TTSOptions{ModelID: model})
+		if err == nil || !strings.Contains(err.Error(), replacement) {
+			t.Errorf("model %q returned %v, want an error suggesting %q", model, err, replacement)
 		}
 	}
 }
