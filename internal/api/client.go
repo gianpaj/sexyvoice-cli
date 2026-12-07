@@ -94,6 +94,17 @@ type TTSOptions struct {
 	SaveOovs                 *bool
 }
 
+func (opts *TTSOptions) Request(text string) TTSRequest {
+	return TTSRequest{
+		Model:          opts.ModelID,
+		Input:          text,
+		Voice:          opts.Speaker,
+		ResponseFormat: normalizeResponseFormat(opts.AudioFormat),
+		Style:          opts.Style,
+		Seed:           opts.Seed,
+	}
+}
+
 type speechResponse struct {
 	URL string `json:"url"`
 }
@@ -253,14 +264,7 @@ func (c *Client) TTSStream(text string, opts *TTSOptions) (*TTSStreamResult, err
 		return nil, err
 	}
 
-	reqBody, err := json.Marshal(TTSRequest{
-		Model:          opts.ModelID,
-		Input:          text,
-		Voice:          opts.Speaker,
-		ResponseFormat: normalizeResponseFormat(opts.AudioFormat),
-		Style:          opts.Style,
-		Seed:           opts.Seed,
-	})
+	reqBody, err := json.Marshal(opts.Request(text))
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal request: %w", err)
 	}
@@ -406,20 +410,14 @@ func EffectiveOpts(opts *TTSOptions) (speaker, modelId, lang string) {
 }
 
 func normalizeResponseFormat(value string) string {
-	switch strings.TrimSpace(strings.ToLower(value)) {
-	case "", "audio/wav":
-		if strings.TrimSpace(strings.ToLower(value)) == "audio/wav" {
-			return "wav"
-		}
-		return ""
-	case "wav":
+	format := strings.ToLower(strings.TrimSpace(value))
+	switch format {
+	case "audio/wav":
 		return "wav"
 	case "audio/mp3", "audio/mpeg":
 		return "mp3"
-	case "mp3":
-		return "mp3"
 	default:
-		return strings.TrimSpace(strings.ToLower(value))
+		return format
 	}
 }
 

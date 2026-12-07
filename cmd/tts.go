@@ -47,10 +47,6 @@ func NewTTSCmd() *cobra.Command {
 			if !api.IsValidModelID(modelID) {
 				return fmt.Errorf("invalid model-id: %s (valid options: %s)", modelID, strings.Join(api.ValidModelIDs(), ", "))
 			}
-			if format != "" && format != "wav" && format != "mp3" {
-				return fmt.Errorf("unsupported format: %s (supported: wav, mp3)", format)
-			}
-
 			opts := &api.TTSOptions{
 				Speaker:     voice,
 				ModelID:     modelID,
@@ -112,7 +108,7 @@ func NewTTSCmd() *cobra.Command {
 	cmd.Flags().StringVarP(&voice, "speaker", "s", "", "Alias for --voice")
 	cmd.Flags().MarkHidden("speaker")
 	cmd.Flags().StringVarP(&modelID, "model-id", "m", "", fmt.Sprintf("Model ID (required, one of: %s)", strings.Join(api.ValidModelIDs(), ", ")))
-	cmd.Flags().StringVarP(&format, "format", "f", "", "Audio format: wav or mp3")
+	cmd.Flags().StringVarP(&format, "format", "f", "", "Audio format supported by the model")
 	cmd.Flags().StringVar(&style, "style", "", "Optional style prompt")
 	cmd.Flags().IntVar(&seed, "seed", 0, "Optional deterministic seed")
 	cmd.Flags().StringVar(&apiURL, "api-url", "", "API URL (default: $SEXYVOICE_API_URL or https://sexyvoice.ai/api/v1/speech)")

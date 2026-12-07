@@ -12,17 +12,22 @@ func TestCurlCmd_GeminiExample(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 
 	for _, tt := range []struct {
-		name string
-		args []string
+		name   string
+		format string
 	}{
-		{name: "default", args: []string{}},
-		{name: "explicit WAV", args: []string{"Hello from SexyVoice", "--voice", "achernar", "--model-id", "gpro38", "--format", "wav"}},
+		{name: "default"},
+		{name: "explicit WAV", format: "wav"},
+		{name: "WAV MIME type", format: "audio/wav"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var output bytes.Buffer
 			cmd := NewCurlCmd()
 			cmd.SetOut(&output)
-			cmd.SetArgs(tt.args)
+			args := []string{}
+			if tt.format != "" {
+				args = []string{"Hello from SexyVoice", "--voice", "achernar", "--model-id", "gpro38", "--format", tt.format}
+			}
+			cmd.SetArgs(args)
 			if err := cmd.Execute(); err != nil {
 				t.Fatalf("Execute failed: %v", err)
 			}
@@ -37,7 +42,10 @@ func TestCurlCmd_GeminiExample(t *testing.T) {
 					t.Errorf("expected curl command to contain %q\n%s", fragment, &output)
 				}
 			}
-			if strings.Contains(output.String(), `"response_format": "wav"`) != (len(tt.args) > 0) {
+			if tt.format == "" && strings.Contains(output.String(), `"response_format"`) {
+				t.Errorf("unexpected response format in curl command:\n%s", &output)
+			}
+			if tt.format != "" && !strings.Contains(output.String(), `"response_format": "wav"`) {
 				t.Errorf("unexpected response format in curl command:\n%s", &output)
 			}
 			if strings.Contains(output.String(), "--output") {
@@ -51,14 +59,18 @@ func TestGenerateCurlCommand_WithStyleAndSeed(t *testing.T) {
 	style := "happy"
 	seed := 42
 
-	cmd, err := generateCurlCommand(CurlOptions{
-		Text:    "hello",
-		Voice:   "achernar",
-		ModelID: api.ModelIDGPro38,
-		Format:  "wav",
+	request := api.TTSRequest{
+		Input:          "hello",
+		Voice:          "achernar",
+		Model:          api.ModelIDGPro38,
+		ResponseFormat: "wav",
+		Style:          &style,
+		Seed:           &seed,
+	}
+	cmd, err := generateCurlCommand(request, curlOptions{
 		Oneline: true,
 		APIURL:  "https://sexyvoice.ai/api/v1/speech",
-	}, &api.TTSOptions{Style: &style, Seed: &seed})
+	})
 	if err != nil {
 		t.Fatalf("generateCurlCommand failed: %v", err)
 	}
