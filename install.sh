@@ -417,6 +417,10 @@ fi
 
 if [ -n "$AGENT" ]; then
   "$exe" setup "$AGENT"
+  if [ -n "$refresh_command" ]; then
+    info "  Reload your shell before starting your agent:"
+    info_bold "    $refresh_command"
+  fi
   exit
 fi
 

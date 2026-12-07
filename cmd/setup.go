@@ -42,13 +42,17 @@ func NewSetupCmd() *cobra.Command {
 			}
 			fmt.Fprintln(cmd.OutOrStdout(), "Installed SexyVoice skill for "+args[0]+".")
 
+			customConfig := ConfigFile != "" || (ConfigEnv != "" && ConfigEnv != "default")
 			resolve := config.ResolveOptions{EnvName: ConfigEnv, ConfigFile: ConfigFile}
 			resolved, err := config.ResolveConfigWithOptions(resolve)
 			if err != nil {
 				return err
 			}
 			if resolved.APIKey == "" {
-				if ConfigFile != "" || !term.IsTerminal(int(os.Stdout.Fd())) {
+				if customConfig {
+					return fmt.Errorf("no API key found in the selected config. Add a key there or set SEXYVOICE_API_KEY")
+				}
+				if !term.IsTerminal(int(os.Stdout.Fd())) {
 					return fmt.Errorf("no API key found. Set SEXYVOICE_API_KEY or run sexyvoice login in your terminal")
 				}
 				if err := runLogin(cmd.Root().Version); err != nil {
@@ -71,7 +75,7 @@ func NewSetupCmd() *cobra.Command {
 					switch {
 					case resolved.APIKeySource == "environment":
 						return fmt.Errorf("replace SEXYVOICE_API_KEY and rerun setup: %w", err)
-					case ConfigFile != "" || ConfigEnv != "":
+					case customConfig:
 						return fmt.Errorf("update the API key in the selected config and rerun setup: %w", err)
 					default:
 						return fmt.Errorf("run 'sexyvoice login' in your terminal and rerun setup: %w", err)
