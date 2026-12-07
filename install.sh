@@ -416,12 +416,13 @@ if [ "$already_in_path" = "false" ]; then
 fi
 
 if [ -n "$AGENT" ]; then
-  "$exe" setup "$AGENT"
+  setup_status=0
+  "$exe" setup "$AGENT" || setup_status=$?
   if [ -n "$refresh_command" ]; then
     info "  Reload your shell before starting your agent:"
     info_bold "    $refresh_command"
   fi
-  exit
+  exit "$setup_status"
 fi
 
 # ── Get started ───────────────────────────────────────────────────────────────
