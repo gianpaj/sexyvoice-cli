@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 )
 
+// Lip Gloss v2 always renders full ANSI; lipgloss.Sprint downsamples it
+// to what stdout supports, so piped output stays plain.
 var noColor bool
 
 func init() {
@@ -43,14 +45,14 @@ func Error(msg string) string {
 	if noColor {
 		return "Error: " + msg
 	}
-	return ErrorLabelStyle.String() + ErrorStyle.Render(msg)
+	return lipgloss.Sprint(ErrorLabelStyle.String() + ErrorStyle.Render(msg))
 }
 
 func Success(msg string) string {
 	if noColor {
 		return "✓ " + msg
 	}
-	return SuccessLabelStyle.String() + SuccessStyle.Render(msg)
+	return lipgloss.Sprint(SuccessLabelStyle.String() + SuccessStyle.Render(msg))
 }
 
 func Successf(format string, a ...interface{}) string {
@@ -61,12 +63,12 @@ func Info(msg string) string {
 	if noColor {
 		return msg
 	}
-	return InfoStyle.Render(msg)
+	return lipgloss.Sprint(InfoStyle.Render(msg))
 }
 
 func Dim(msg string) string {
 	if noColor {
 		return msg
 	}
-	return DimStyle.Render(msg)
+	return lipgloss.Sprint(DimStyle.Render(msg))
 }
