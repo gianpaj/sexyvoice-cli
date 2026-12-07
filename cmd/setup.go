@@ -67,6 +67,16 @@ func NewSetupCmd() *cobra.Command {
 				Version:          cmd.Root().Version,
 			})
 			if _, err := client.ListVoices(); err != nil {
+				if isAuthError(err) {
+					switch {
+					case resolved.APIKeySource == "environment":
+						return fmt.Errorf("replace SEXYVOICE_API_KEY and rerun setup: %w", err)
+					case ConfigFile != "" || ConfigEnv != "":
+						return fmt.Errorf("update the API key in the selected config and rerun setup: %w", err)
+					default:
+						return fmt.Errorf("run 'sexyvoice login' in your terminal and rerun setup: %w", err)
+					}
+				}
 				return fmt.Errorf("could not list voices: %w", err)
 			}
 			fmt.Fprintln(cmd.OutOrStdout(), "SexyVoice is ready. Start a new agent session and ask it to save a short voiceover.")
@@ -105,6 +115,7 @@ func installAgentSkill(home string, agentSkillDir []string) error {
 		if target, err := os.Readlink(link); err == nil && target == dir {
 			return nil
 		}
+		return fmt.Errorf("move the existing skill at %q and rerun setup: %w", link, linkErr)
 	}
 	return linkErr
 }
