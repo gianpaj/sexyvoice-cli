@@ -10,6 +10,7 @@ import (
 )
 
 // UseALSANullSink lets Linux playback tests run without a sound card.
+// Call it before opening the first playback device. ALSA loads its config once per process.
 func UseALSANullSink(t *testing.T) {
 	t.Helper()
 	if runtime.GOOS != "linux" {
