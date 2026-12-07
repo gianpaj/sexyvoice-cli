@@ -35,3 +35,53 @@ jobs:
 
       - name: Test
         run: go test ./...
+
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: windows-amd64
+          - runner: windows-11-arm
+            target: windows-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Build
+        run: go build -o "sexyvoice-${{ matrix.target }}.exe" .
+
+      - name: Test skill setup
+        run: go test ./cmd -run '^Test(InstallAgentSkill|Setup)'
+
+      - name: Test login callback and exchange
+        run: go test ./internal/auth
+
+      - name: Test PowerShell install and upgrade
+        shell: powershell
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          $env:SEXYVOICE_INSTALL = Join-Path $env:RUNNER_TEMP 'SexyVoice install test'
+          $expected = "https://github.com/gianpaj/sexyvoice-cli/releases/latest/download/sexyvoice-$env:TARGET.exe"
+          function Invoke-WebRequest {
+            param($Uri, $OutFile, [switch]$UseBasicParsing)
+            if ($Uri -ne $expected) { throw "Unexpected download URL $Uri" }
+            Copy-Item -LiteralPath "sexyvoice-$env:TARGET.exe" -Destination $OutFile
+          }
+          & ([scriptblock]::Create((Get-Content -Raw -LiteralPath './install.ps1')))
+          & ./install.ps1
+          $exe = Join-Path $env:SEXYVOICE_INSTALL 'bin\sexyvoice.exe'
+          if ((Get-Command sexyvoice.exe).Source -ne $exe) { throw "SexyVoice is missing from PATH" }
+          $paths = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+          if (@($paths -eq (Split-Path $exe)).Count -ne 1) { throw "SexyVoice should appear once in the user PATH" }
+          sexyvoice setup --help

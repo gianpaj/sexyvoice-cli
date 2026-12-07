@@ -41,6 +41,33 @@ brew install gianpaj/sexyvoice-cli/sexyvoice-cli
 
 ## Quick Start
 
+### Add SexyVoice to your agent
+
+Copy the command for your platform and sign in once.
+
+**macOS and Linux**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.sh | sh -s -- --agent codex
+```
+
+**Windows x64 and ARM64**
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.ps1'))) -Agent codex
+```
+
+Omit `-Agent codex` to install only the CLI on Windows.
+
+Use `claude-code`, `codex`, `cursor`, or `opencode` for your agent. If the CLI is
+already installed, run `sexyvoice setup codex` instead.
+
+Start a new agent session and ask, "Read `intro.md` aloud and save it as
+`intro.wav`." For remote runners and CI, set `SEXYVOICE_API_KEY` in the runner's
+secret settings.
+
+### Use the CLI
+
 ```bash
 # Open the dashboard login flow and save an API key locally
 sexyvoice login
@@ -60,9 +87,15 @@ sexyvoice curl "Hello from SexyVoice" --voice achernar --model-id gpro38 --forma
 
 ## Commands
 
+### `sexyvoice setup AGENT`
+
+Installs the bundled skill for your agent, opens browser sign-in if you need
+a key, and verifies access by listing voices.
+
 ### `sexyvoice login`
 
-Opens the SexyVoice dashboard in your browser, lets you reuse an existing API key by rotating it, and saves the replacement key locally.
+Opens the SexyVoice dashboard in your browser and saves an API key locally.
+Create a dedicated CLI key or select an existing key to rotate.
 
 ### `sexyvoice tts TEXT`
 

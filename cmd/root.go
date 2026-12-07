@@ -27,6 +27,7 @@ func NewRootCmd(version string) *cobra.Command {
 	root.PersistentFlags().StringVarP(&ConfigFile, "config", "c", "", "Path to config file")
 
 	root.AddCommand(NewLoginCmd())
+	root.AddCommand(NewSetupCmd())
 	root.AddCommand(NewLogoutCmd())
 	root.AddCommand(NewCurlCmd())
 	root.AddCommand(NewKeyCmd())

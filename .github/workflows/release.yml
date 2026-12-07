@@ -1,0 +1,76 @@
+name: Release CLI
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            target: linux-amd64
+          - runner: macos-15-intel
+            target: darwin-amd64
+          - runner: macos-15
+            target: darwin-arm64
+          - runner: windows-latest
+            target: windows-amd64
+          - runner: windows-11-arm
+            target: windows-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libasound2-dev
+      - name: Test the CLI
+        if: runner.os == 'Linux'
+        run: go test ./...
+      - name: Package the CLI for Linux or macOS
+        if: runner.os != 'Windows'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir dist
+          go build -trimpath -ldflags "-s -w -X main.version=$GITHUB_REF_NAME" -o dist/sexyvoice .
+          dist/sexyvoice setup --help
+          tar -czf "dist/sexyvoice-$TARGET.tar.gz" -C dist sexyvoice
+      - name: Package the Windows CLI
+        if: runner.os == 'Windows'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          $exe = "./dist/sexyvoice-$env:TARGET.exe"
+          go build -trimpath -ldflags "-s -w -X main.version=$env:GITHUB_REF_NAME" -o $exe .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $exe setup --help
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ${{ matrix.target }}
+          path: dist/sexyvoice-${{ matrix.target }}.*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "$GITHUB_REF_NAME" dist/sexyvoice-*.tar.gz dist/sexyvoice-*.exe

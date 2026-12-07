@@ -7,6 +7,7 @@ This repo is the SexyVoice CLI fork of the original Rime CLI.
 The active product scope is the public SexyVoice speech API only:
 - `POST /api/v1/speech`
 - browser-driven API-key login through the SexyVoice dashboard
+- agent skill installation and sign-in via `sexyvoice setup AGENT`
 - local config, curl generation, audio download, and playback
 
 The fork intentionally does not preserve product-specific Rime features like:
@@ -39,7 +40,7 @@ It works like this:
 1. CLI starts a localhost callback server.
 2. Browser opens the SexyVoice dashboard CLI login page.
 3. User logs in through the site if needed.
-4. User selects an existing API key to rotate, or creates a new one if none exists.
+4. User creates a dedicated CLI key when eligible or selects an existing key to rotate.
 5. The dashboard creates a one-time CLI exchange session.
 6. The browser redirects back to localhost with an exchange token.
 7. CLI redeems the token at `/api/cli-login-sessions/redeem` and stores the returned API key.
@@ -74,17 +75,28 @@ Before closing out changes, run:
 - `gofmt -w` on touched Go files
 - `go test ./...`
 
+For Go, installer, or packaging changes, check both Windows jobs in
+[Build CI](.github/workflows/build.yml). For local cross-builds, use
+`GOOS=windows` with `GOARCH=amd64` and `GOARCH=arm64`. The Windows jobs
+test PowerShell install and upgrade, skill placement, and the login callback
+and exchange.
+
+When changing browser sign-in, agent discovery, or playback, smoke-test the
+affected flow on Windows and report any behavior you could not verify.
+
 ## Packaging
 
 Release-facing assets should match the SexyVoice fork:
 - README examples use `sexyvoice`
 - installer installs `sexyvoice`
 - Homebrew formula is `sexyvoice-cli`
-- GitHub release artifacts are expected as `sexyvoice-<target>.tar.gz`
+- Linux and macOS release assets are `sexyvoice-<target>.tar.gz`
+- Windows release assets are `sexyvoice-windows-amd64.exe` and `sexyvoice-windows-arm64.exe`
 
 If the final repo name changes, update:
 - `go.mod`
 - `README.md`
 - `install.sh`
+- `install.ps1`
 - `Formula/sexyvoice-cli.rb`
 - import paths across `*.go`
