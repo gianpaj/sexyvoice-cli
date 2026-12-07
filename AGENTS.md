@@ -75,17 +75,28 @@ Before closing out changes, run:
 - `gofmt -w` on touched Go files
 - `go test ./...`
 
+For Go, installer, or packaging changes, check both Windows jobs in
+[Build CI](.github/workflows/build.yml). For local cross-builds, use
+`GOOS=windows` with `GOARCH=amd64` and `GOARCH=arm64`. The Windows jobs
+test PowerShell install and upgrade, skill placement, and the login callback
+and exchange.
+
+When changing browser sign-in, agent discovery, or playback, smoke-test the
+affected flow on Windows and report any behavior you could not verify.
+
 ## Packaging
 
 Release-facing assets should match the SexyVoice fork:
 - README examples use `sexyvoice`
 - installer installs `sexyvoice`
 - Homebrew formula is `sexyvoice-cli`
-- GitHub release artifacts are expected as `sexyvoice-<target>.tar.gz`
+- Linux and macOS release assets are `sexyvoice-<target>.tar.gz`
+- Windows release assets are `sexyvoice-windows-amd64.exe` and `sexyvoice-windows-arm64.exe`
 
 If the final repo name changes, update:
 - `go.mod`
 - `README.md`
 - `install.sh`
+- `install.ps1`
 - `Formula/sexyvoice-cli.rb`
 - import paths across `*.go`
