@@ -4,7 +4,9 @@ import (
 	"math"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
+
+	"github.com/gianpaj/sexyvoice-cli/internal/output/styles"
 )
 
 const (
@@ -15,8 +17,8 @@ const (
 )
 
 var (
-	brightStyle = lipgloss.NewStyle().Bold(true)
-	dimStyle    = lipgloss.NewStyle().Faint(true)
+	brightStyle = styles.IfColor(lipgloss.NewStyle().Bold(true))
+	dimStyle    = styles.IfColor(lipgloss.NewStyle().Faint(true))
 )
 
 // Waveform manages amplitude samples for visualization with playhead support.

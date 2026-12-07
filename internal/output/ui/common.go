@@ -5,16 +5,17 @@ import (
 	"os"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	"golang.org/x/term"
 
+	"github.com/gianpaj/sexyvoice-cli/internal/output/styles"
 	"github.com/gianpaj/sexyvoice-cli/internal/output/visualizer"
 )
 
 var Spinner = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
 
-var HeaderStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("12"))
-var DimStyle = lipgloss.NewStyle().Faint(true)
+var HeaderStyle = styles.IfColor(lipgloss.NewStyle().Foreground(lipgloss.Color("12")))
+var DimStyle = styles.IfColor(lipgloss.NewStyle().Faint(true))
 
 func GetTerminalWidth(minWidth, maxWidth int) int {
 	width, _, _ := term.GetSize(int(os.Stdout.Fd()))

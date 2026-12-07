@@ -17,6 +17,8 @@ It handles:
 go install github.com/gianpaj/sexyvoice-cli@latest
 ```
 
+Requires Go 1.26 or newer.
+
 ### Shell Script
 
 ```bash

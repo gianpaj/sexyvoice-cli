@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 )
 
 var noColor bool
@@ -39,18 +39,30 @@ var (
 			Faint(true)
 )
 
+// IfColor returns s, or an unstyled style when NO_COLOR or TERM=dumb is set.
+// Lip Gloss v2 Render always emits ANSI, and Bubble Tea v0.24 does not strip it.
+func IfColor(s lipgloss.Style) lipgloss.Style {
+	if noColor {
+		return lipgloss.NewStyle()
+	}
+	return s
+}
+
+// The helpers below pass through lipgloss.Sprint, which downsamples to what
+// stdout supports. Messages written to stderr follow stdout's capabilities.
+
 func Error(msg string) string {
 	if noColor {
 		return "Error: " + msg
 	}
-	return ErrorLabelStyle.String() + ErrorStyle.Render(msg)
+	return lipgloss.Sprint(ErrorLabelStyle.String() + ErrorStyle.Render(msg))
 }
 
 func Success(msg string) string {
 	if noColor {
 		return "✓ " + msg
 	}
-	return SuccessLabelStyle.String() + SuccessStyle.Render(msg)
+	return lipgloss.Sprint(SuccessLabelStyle.String() + SuccessStyle.Render(msg))
 }
 
 func Successf(format string, a ...interface{}) string {
@@ -61,12 +73,12 @@ func Info(msg string) string {
 	if noColor {
 		return msg
 	}
-	return InfoStyle.Render(msg)
+	return lipgloss.Sprint(InfoStyle.Render(msg))
 }
 
 func Dim(msg string) string {
 	if noColor {
 		return msg
 	}
-	return DimStyle.Render(msg)
+	return lipgloss.Sprint(DimStyle.Render(msg))
 }

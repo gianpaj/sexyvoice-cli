@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -295,7 +296,7 @@ func (c *Client) TTSStream(text string, opts *TTSOptions) (*TTSStreamResult, err
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf(apiErrorFromResponse(resp.StatusCode, respData))
+		return nil, errors.New(apiErrorFromResponse(resp.StatusCode, respData))
 	}
 
 	var speechResp speechResponse
@@ -364,7 +365,7 @@ func (c *Client) ValidateAPIKey() error {
 		return fmt.Errorf("authentication failed: invalid API key")
 	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf(apiErrorFromResponse(resp.StatusCode, body))
+		return errors.New(apiErrorFromResponse(resp.StatusCode, body))
 	}
 	return nil
 }
@@ -393,7 +394,7 @@ func (c *Client) ListVoices() ([]Voice, error) {
 		return nil, fmt.Errorf("failed to read API response: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf(apiErrorFromResponse(resp.StatusCode, body))
+		return nil, errors.New(apiErrorFromResponse(resp.StatusCode, body))
 	}
 
 	var payload voicesResponse
