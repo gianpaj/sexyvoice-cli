@@ -41,6 +41,23 @@ brew install gianpaj/sexyvoice-cli/sexyvoice-cli
 
 ## Quick Start
 
+### Add SexyVoice to your agent
+
+Copy this command into your terminal and sign in once.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.sh | sh -s -- --agent codex
+```
+
+Use `claude-code`, `codex`, `cursor`, or `opencode` for your agent. If the CLI is
+already installed, run `sexyvoice setup codex` instead.
+
+Start a new agent session and ask, "Read `intro.md` aloud and save it as
+`intro.wav`." For remote runners and CI, set `SEXYVOICE_API_KEY` in the runner's
+secret settings.
+
+### Use the CLI
+
 ```bash
 # Open the dashboard login flow and save an API key locally
 sexyvoice login
@@ -62,7 +79,8 @@ sexyvoice curl "Hello from SexyVoice" --voice achernar --model-id gpro38 --forma
 
 ### `sexyvoice login`
 
-Opens the SexyVoice dashboard in your browser, lets you reuse an existing API key by rotating it, and saves the replacement key locally.
+Opens the SexyVoice dashboard in your browser and saves an API key locally.
+Create a dedicated CLI key or select an existing key to rotate.
 
 ### `sexyvoice tts TEXT`
 

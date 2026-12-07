@@ -1,0 +1,110 @@
+package cmd
+
+import (
+	_ "embed"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/spf13/cobra"
+	"golang.org/x/term"
+
+	"github.com/gianpaj/sexyvoice-cli/internal/api"
+	"github.com/gianpaj/sexyvoice-cli/internal/config"
+)
+
+const skillName = "sexyvoice-tts"
+
+//go:embed skills/sexyvoice-tts/SKILL.md
+var skillContent []byte
+
+var agentSkillDirs = map[string][]string{
+	"claude-code": {".claude", "skills"},
+	"codex":       nil,
+	"cursor":      {".cursor", "skills"},
+	"opencode":    nil, // OpenCode also reads ~/.agents/skills.
+}
+
+func NewSetupCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:       "setup AGENT",
+		Short:     "Install the SexyVoice skill and sign in",
+		ValidArgs: []string{"claude-code", "codex", "cursor", "opencode"},
+		Args:      cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				return err
+			}
+			if err := installAgentSkill(home, agentSkillDirs[args[0]]); err != nil {
+				return fmt.Errorf("install skill: %w", err)
+			}
+			fmt.Fprintln(cmd.OutOrStdout(), "Installed SexyVoice skill for "+args[0]+".")
+
+			resolve := config.ResolveOptions{EnvName: ConfigEnv, ConfigFile: ConfigFile}
+			resolved, err := config.ResolveConfigWithOptions(resolve)
+			if err != nil {
+				return err
+			}
+			if resolved.APIKey == "" {
+				if ConfigFile != "" || !term.IsTerminal(int(os.Stdout.Fd())) {
+					return fmt.Errorf("no API key found. Set SEXYVOICE_API_KEY or run sexyvoice login in your terminal")
+				}
+				if err := runLogin(cmd.Root().Version); err != nil {
+					return err
+				}
+				resolved, err = config.ResolveConfigWithOptions(resolve)
+				if err != nil {
+					return err
+				}
+			}
+
+			client := api.NewClient(api.ClientOptions{
+				APIKey:           resolved.APIKey,
+				APIURL:           resolved.APIURL,
+				AuthHeaderPrefix: resolved.AuthHeaderPrefix,
+				Version:          cmd.Root().Version,
+			})
+			if _, err := client.ListVoices(); err != nil {
+				return fmt.Errorf("could not list voices: %w", err)
+			}
+			fmt.Fprintln(cmd.OutOrStdout(), "SexyVoice is ready. Start a new agent session and ask it to save a short voiceover.")
+			return nil
+		},
+	}
+}
+
+func installAgentSkill(home string, agentSkillDir []string) error {
+	dir := filepath.Join(home, ".agents", "skills", skillName)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	file, err := os.CreateTemp(dir, ".skill-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	_, writeErr := file.Write(skillContent)
+	if err := errors.Join(writeErr, file.Close()); err != nil {
+		return err
+	}
+	if err := os.Rename(file.Name(), filepath.Join(dir, "SKILL.md")); err != nil {
+		return err
+	}
+	if agentSkillDir == nil {
+		return nil
+	}
+	parent := filepath.Join(append([]string{home}, agentSkillDir...)...)
+	if err := os.MkdirAll(parent, 0755); err != nil {
+		return err
+	}
+	link := filepath.Join(parent, skillName)
+	linkErr := os.Symlink(dir, link)
+	if errors.Is(linkErr, os.ErrExist) {
+		if target, err := os.Readlink(link); err == nil && target == dir {
+			return nil
+		}
+	}
+	return linkErr
+}

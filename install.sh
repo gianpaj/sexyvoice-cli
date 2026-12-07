@@ -57,17 +57,32 @@ tildify() {
 
 YES=false
 VERSION=''
+AGENT=''
 
-for arg in "$@"; do
+while [ "$#" -gt 0 ]; do
+  arg=$1
+  shift
   case "$arg" in
   -y | --yes)
     YES=true
+    ;;
+  --agent)
+    case "${1:-}" in
+    claude-code | codex | cursor | opencode)
+      AGENT=$1
+      shift
+      ;;
+    *)
+      error "--agent requires claude-code, codex, cursor, or opencode"
+      ;;
+    esac
     ;;
   -h | --help)
     echo "Usage: install.sh [options] [version]"
     echo ""
     echo "Options:"
     echo "  -y, --yes    Skip interactive prompts (useful for CI)"
+    echo "  --agent NAME Install the skill and sign in"
     echo "  -h, --help   Show this help"
     echo ""
     echo "Arguments:"
@@ -256,7 +271,7 @@ ask_yes_no() {
   if [ -t 0 ]; then
     printf '%b' "$prompt ${Dim}[Y/n]${Color_Off} "
     IFS= read -r answer || true
-  elif [ -e /dev/tty ]; then
+  elif ( : </dev/tty ) 2>/dev/null; then
     # Running via curl | sh — stdin is the pipe, but we can still prompt via tty
     printf '%b' "$prompt ${Dim}[Y/n]${Color_Off} " >/dev/tty
     IFS= read -r answer </dev/tty || true
@@ -285,7 +300,7 @@ if [ "$already_in_path" = "false" ]; then
 
   tilde_bin_dir=$(tildify "$bin_dir")
 
-  case "$(basename "$SHELL")" in
+  case "$(basename "${SHELL:-sh}")" in
   fish)
     fish_config=$HOME/.config/fish/config.fish
     tilde_fish_config=$(tildify "$fish_config")
@@ -398,6 +413,11 @@ if [ "$already_in_path" = "false" ]; then
   esac
 
   echo
+fi
+
+if [ -n "$AGENT" ]; then
+  "$exe" setup "$AGENT"
+  exit
 fi
 
 # ── Get started ───────────────────────────────────────────────────────────────

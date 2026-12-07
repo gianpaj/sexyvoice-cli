@@ -1,0 +1,61 @@
+name: Release CLI
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            target: linux-amd64
+          - runner: macos-15-intel
+            target: darwin-amd64
+          - runner: macos-15
+            target: darwin-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libasound2-dev
+      - name: Test the CLI
+        if: runner.os == 'Linux'
+        run: |
+          printf 'pcm.!default { type null }\n' > "$RUNNER_TEMP/asound.conf"
+          ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf" go test ./...
+      - name: Package the CLI
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir dist
+          go build -trimpath -ldflags "-s -w -X main.version=$GITHUB_REF_NAME" -o dist/sexyvoice .
+          dist/sexyvoice setup --help
+          tar -czf "dist/sexyvoice-$TARGET.tar.gz" -C dist sexyvoice
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.target }}
+          path: dist/sexyvoice-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "$GITHUB_REF_NAME" dist/sexyvoice-*.tar.gz
