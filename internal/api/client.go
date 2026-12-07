@@ -128,11 +128,6 @@ type apiErrorEnvelope struct {
 	} `json:"error"`
 }
 
-func IsValidModelID(modelID string) bool {
-	_, ok := modelFormats[modelID]
-	return ok
-}
-
 func ValidModelIDs() []string {
 	ids := make([]string, 0, len(modelFormats))
 	for id := range modelFormats {
