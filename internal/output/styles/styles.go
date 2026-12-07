@@ -7,8 +7,6 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// Lip Gloss v2 always renders full ANSI; lipgloss.Sprint downsamples it
-// to what stdout supports, so piped output stays plain.
 var noColor bool
 
 func init() {
@@ -40,6 +38,18 @@ var (
 	DimStyle = lipgloss.NewStyle().
 			Faint(true)
 )
+
+// IfColor returns s, or an unstyled style when NO_COLOR or TERM=dumb is set.
+// Lip Gloss v2 Render always emits ANSI, and Bubble Tea v0.24 does not strip it.
+func IfColor(s lipgloss.Style) lipgloss.Style {
+	if noColor {
+		return lipgloss.NewStyle()
+	}
+	return s
+}
+
+// The helpers below pass through lipgloss.Sprint, which downsamples to what
+// stdout supports. Messages written to stderr follow stdout's capabilities.
 
 func Error(msg string) string {
 	if noColor {

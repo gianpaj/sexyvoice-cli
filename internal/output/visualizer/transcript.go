@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
+
+	"github.com/gianpaj/sexyvoice-cli/internal/output/styles"
 )
 
 const (
@@ -14,7 +16,7 @@ const (
 )
 
 var (
-	transcriptDimStyle    = lipgloss.NewStyle().Faint(true)
+	transcriptDimStyle    = styles.IfColor(lipgloss.NewStyle().Faint(true))
 	transcriptBrightStyle = lipgloss.NewStyle()
 )
 
